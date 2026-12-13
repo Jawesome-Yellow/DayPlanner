@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only Google accounts listed in access/family (field "emails", all lowercase) can use the planner.
+    function allowed() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/access/family).data.emails;
+    }
+    match /planners/family/{document=**} {
+      allow read, write: if allowed();
+    }
+    match /access/family {
+      allow read: if allowed();   // the list itself is only changed in the Firebase console
+    }
+  }
+}
