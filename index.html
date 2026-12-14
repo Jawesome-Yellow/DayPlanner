@@ -705,8 +705,8 @@ document.addEventListener('click',e=>{
 const CALKW=[[/birth ?day|bday/i,'bday'],[/party/i,'bday'],[/ballet|dance/i,'ballet'],[/arriv|land|pick ?up .*airport|coming in/i,'arrive'],[/depart|fly|flight|take ?off/i,'depart'],
  [/trip|travel|vacation|holiday/i,'suitcase'],[/\bjo\b|\bot\b|therap|playground|park/i,'ot'],[/dentist|teeth|ortho/i,'tooth'],[/doctor|dr\.? |appoint|clinic|medic/i,'pill'],[/hair ?cut|barber|salon/i,'scissors'],
  [/hair/i,'hair'],[/soccer|football/i,'soccer'],[/basketball/i,'basketball'],[/hockey/i,'hockey'],[/skat/i,'skate'],[/swim|pool/i,'swim'],[/bike|cycl/i,'bike'],[/piano/i,'piano'],[/guitar/i,'guitar'],
- [/music|band|choir|sing|lesson/i,'note'],[/bartb|paint|draw|craft/i,'art'],[/homework|study|tutor/i,'homework'],[/school|class/i,'school'],[/sleepover/i,'sleepover'],[/friend|playdate|hang ?out/i,'friends'],
- [/camp/i,'tent'],[/game day|tournament|competition|match|meet\b/i,'trophy'],[/shop|mall|store|grocer/i,'cart'],[/bbusb/i,'bus'],[/drive|car\b|ride/i,'car'],[/dinner/i,'dinner'],[/lunch/i,'lunch'],[/breakfast/i,'breakfast'],
+ [/music|band|choir|sing|lesson/i,'note'],[/art|paint|draw|craft/i,'art'],[/homework|study|tutor/i,'homework'],[/school|class/i,'school'],[/sleepover/i,'sleepover'],[/friend|playdate|hang ?out/i,'friends'],
+ [/camp/i,'tent'],[/game day|tournament|competition|match|meet\b/i,'trophy'],[/shop|mall|store|grocer/i,'cart'],[/bus/i,'bus'],[/drive|car\b|ride/i,'car'],[/dinner/i,'dinner'],[/lunch/i,'lunch'],[/breakfast/i,'breakfast'],
  [/bath|shower/i,'bath'],[/bandaid|bandage/i,'bandaid'],[/dog|vet/i,'dog'],[/movie|show|tv/i,'show'],[/gam(e|ing)/i,'game'],[/read|library|book/i,'book'],[/church/i,'bell'],[/mom/i,'bed_mom'],[/dad/i,'bed_dad']];
 const calIcon=t=>{for(const[r,k]of CALKW)if(r.test(t))return k;return 'event'};
 const calSec=(d,a)=>{if(a)return 'd';const x=d.getHours()+d.getMinutes()/60;return x<8?'m':x<17?'d':'n'};
