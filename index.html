@@ -724,7 +724,7 @@ async function calSync(manual){
   /* if most titles start with the same word (like the kid's name), drop it: "Sam school" -> "School" */
   const fw={};evs.forEach(e=>{const w=((e.t||'').match(/^(\S+)\s+\S/)||[])[1];if(w)fw[w.toLowerCase()]=(fw[w.toLowerCase()]||0)+1});
   const top=Object.entries(fw).sort((x,y)=>y[1]-x[1])[0],cut=top&&evs.length>=3&&top[1]>=evs.length*.6?top[0]:null;
-  const ttl=s=>{s=(s||'').trim();if(cut&&s.toLowerCase().startsWith(cut+' '))s=s.slice(cut.length).replace(/^[\s:'’s-]+/,'').trim()||s;return s.charAt(0).toUpperCase()+s.slice(1)};
+  const ttl=s=>{s=(s||'').trim();if(cut&&s.toLowerCase().startsWith(cut+' '))s=s.slice(cut.length).replace(/^[\s:–-]+/,'').trim()||s;return s.charAt(0).toUpperCase()+s.slice(1)};
   for(const e of evs){
    const st=new Date(e.s),en=new Date(e.e),day=e.day||dk(st);if(day<td)continue;
    const m=e.a?0:Math.round((en-st)/6e4);
