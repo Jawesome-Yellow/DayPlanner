@@ -57,6 +57,7 @@ h3{font-size:18px}
 .srch:focus{outline:2px solid #ffff55}
 .pal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
 .pal .slot .ic{width:44%}
+.slot .gc{position:absolute;left:3px;bottom:3px;width:8px;height:8px;background:#3f8fe8;box-shadow:0 0 0 1px #fff;z-index:2}
 .pal .slot.rto{box-shadow:inset 0 0 0 3px #ffff55,inset 0 0 0 5px #3f3f3f}.pal .slot.ph{cursor:default}.pal .slot.ph:hover{background:var(--slot)}
 .pal h3{grid-column:1/-1;margin:12px 0 6px}
 .empty{grid-column:1/-1;font-size:15px;color:#555;margin:0}
@@ -676,7 +677,7 @@ async function bootFb(){
     const m={};for(const x of s.docs){const v=x.data();if(v&&v.s)for(const k in v.s)if(v.s[k])m[k]=v.s[k]}
     for(const k of fbPend){if(S[k])m[k]=S[k];else delete m[k]}
     S=m;
-    if(first){mode='fb';hideGate();document.body.classList.remove('wait')}
+    if(first){mode='fb';hideGate();document.body.classList.remove('wait');setTimeout(()=>calSync(false),1500)}
     capSections();fbFoot(s);
     if(first||!(down||held||(document.activeElement&&document.activeElement.closest('#fly,.adm,#pm'))))render();
    },err=>{mode='wait';showGate(err&&err.code==='permission-denied'?'deny':'err')});
@@ -699,6 +700,52 @@ document.addEventListener('click',e=>{
  if(e.target.id==='gin'&&fb)fbSignIn();
  if((e.target.id==='gout'||e.target.id==='so')&&fb)fb.Au.signOut(fb.auth);
 });
+/* ---------- Google Calendar sync: events from the kid's calendar become planner items ----------
+   S.calcfg = {url}  (Apps Script web app link incl. ?key=…). Items made here carry ev = event id. */
+const CALKW=[[/birth ?day|bday/i,'bday'],[/party/i,'bday'],[/ballet|dance/i,'ballet'],[/arriv|land|pick ?up .*airport|coming in/i,'arrive'],[/depart|fly|flight|take ?off/i,'depart'],
+ [/trip|travel|vacation|holiday/i,'suitcase'],[/\bjo\b|\bot\b|therap|playground|park/i,'ot'],[/dentist|teeth|ortho/i,'tooth'],[/doctor|dr\.? |appoint|clinic|medic/i,'pill'],[/hair ?cut|barber|salon/i,'scissors'],
+ [/hair/i,'hair'],[/soccer|football/i,'soccer'],[/basketball/i,'basketball'],[/hockey/i,'hockey'],[/skat/i,'skate'],[/swim|pool/i,'swim'],[/bike|cycl/i,'bike'],[/piano/i,'piano'],[/guitar/i,'guitar'],
+ [/music|band|choir|sing|lesson/i,'note'],[/bartb|paint|draw|craft/i,'art'],[/homework|study|tutor/i,'homework'],[/school|class/i,'school'],[/sleepover/i,'sleepover'],[/friend|playdate|hang ?out/i,'friends'],
+ [/camp/i,'tent'],[/game day|tournament|competition|match|meet\b/i,'trophy'],[/shop|mall|store|grocer/i,'cart'],[/bbusb/i,'bus'],[/drive|car\b|ride/i,'car'],[/dinner/i,'dinner'],[/lunch/i,'lunch'],[/breakfast/i,'breakfast'],
+ [/bath|shower/i,'bath'],[/bandaid|bandage/i,'bandaid'],[/dog|vet/i,'dog'],[/movie|show|tv/i,'show'],[/gam(e|ing)/i,'game'],[/read|library|book/i,'book'],[/church/i,'bell'],[/mom/i,'bed_mom'],[/dad/i,'bed_dad']];
+const calIcon=t=>{for(const[r,k]of CALKW)if(r.test(t))return k;return 'event'};
+const calSec=(d,a)=>{if(a)return 'd';const x=d.getHours()+d.getMinutes()/60;return x<8?'m':x<17?'d':'n'};
+const clk=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+let calBusy=false,calMsg='';
+async function calSync(manual){
+ const c=S.calcfg;
+ if(!c||!c.url){if(manual)flashHint('Add the calendar link first.');return}
+ if(calBusy||mode==='wait'||held||down)return;
+ calBusy=true;
+ try{
+  const r=await fetch(c.url+(c.url.includes('?')?'&':'?')+'n='+Date.now());const j=await r.json();
+  if(j.error)throw new Error(j.error);
+  const td=dk(new Date()),want={};
+  for(const e of j.events||[]){
+   const st=new Date(e.s),en=new Date(e.e),day=e.day||dk(st);if(day<td)continue;
+   const m=e.a?0:Math.round((en-st)/6e4);
+   const t=[e.a?'All day':`${clk(st)} to ${clk(en)}`,e.l,e.d].filter(Boolean).join(' · ').slice(0,400);
+   want[e.id]={day,sec:calSec(st,e.a),it:{k:calIcon(e.t),n:(e.t||'Event').slice(0,40),...(m>0&&m<=720?{m}:{}),t,ev:e.id}};
+  }
+  if(held||down)return;
+  const have={};let ch=0;const put=(k,v)=>{const o=tx;tx=null;set(k,v);tx=o;ch++};
+  for(const k of Object.keys(S)){const mm=SK.exec(k);if(!mm||!S[k]||!S[k].ev||mm[1]<td)continue;
+   if(have[S[k].ev]){put(k,null);continue}have[S[k].ev]=k}
+  for(const id in have){const k=have[id],w=want[id],mm=SK.exec(k),cur=S[k];
+   if(!w){if(!cur.d)put(k,null);continue}
+   if(mm[1]!==w.day||mm[2]!==w.sec){if(!cur.d){put(k,null);delete have[id]}continue}
+   const nx={...cur,n:w.it.n,t:w.it.t};if(w.it.m)nx.m=w.it.m;else delete nx.m;
+   if(JSON.stringify(nx)!==JSON.stringify(cur))put(k,nx);
+  }
+  let full=0;
+  for(const id in want){if(have[id])continue;const w=want[id];let ok=false;
+   for(let i=0;i<6;i++){const k=`${w.day}|${w.sec}${i}`;if(!S[k]){put(k,w.it);ok=true;break}}if(!ok)full++}
+  calMsg=`Calendar checked ${clk(new Date())}: ${Object.keys(want).length} upcoming events${full?`, ${full} did not fit (section full)`:''}.`;
+  if(ch)render();if(manual)flashHint(calMsg);
+ }catch(e){calMsg='Could not read the calendar. Check the link in Admin.';if(manual)flashHint(calMsg)}
+ finally{calBusy=false;const s=$('#calst');if(s)s.textContent=calMsg}
+}
+setInterval(()=>calSync(false),15*60e3);
 /* ---------- backup: download / restore all planner data as a file ---------- */
 function backupDownload(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
@@ -753,7 +800,7 @@ function undo(){
 let hintT,flashOn=false;function flashHint(s){const h=$('#hint');h.textContent=s;flashOn=true;clearTimeout(hintT);hintT=setTimeout(()=>{flashOn=false;renderHint()},2400)}
 
 /* ---------- rendering ---------- */
-function itemH(it,noName){return it?`<span class="ic">${ico(it.k)}</span>${it.m?`<b class="du">${fmtM(it.m)}</b>`:''}${noName?'':`<span class="nm">${esc(it.n)}</span>`}${it.r?`<b class="ct">${it.r.length}</b>`:''}`:''}
+function itemH(it,noName){return it?`<span class="ic">${ico(it.k)}</span>${it.ev?'<i class="gc" title="From Google Calendar"></i>':''}${it.m?`<b class="du">${fmtM(it.m)}</b>`:''}${noName?'':`<span class="nm">${esc(it.n)}</span>`}${it.r?`<b class="ct">${it.r.length}</b>`:''}`:''}
 function slotH(k,al,lk){
  const it=S[k];
  if(lk)return `<button class="slot lk${it?' has':''}${it&&it.d?' done':''}" data-lock="1" aria-label="${esc(al+' (locked)'+(it?': '+it.n+(it.d?', done':', not done'):''))}"${it?` title="${esc(it.n+(it.d?' (done)':' (not done)'))}"`:''}>${itemH(it)}</button>`;
@@ -882,6 +929,7 @@ function renderAdmin(){
  <section class="card"><h3>Edit current items</h3><p>Rename items and set how much XP each earns when it's marked done. Names and XP can only be changed here.</p>
   <div class="mine wide">${rows.map(({it,a,na,del})=>`<div><span class="slot" aria-hidden="true">${itemH(it,1)}</span><input class="fld" type="text" maxlength="40" ${na} value="${esc(it.n)}" aria-label="${esc('Name for '+it.n)}" autocomplete="off" style="margin:0;flex:1;min-width:0">${a?`<select class="fld" ${a} aria-label="${esc('XP for '+it.n)}" style="width:auto;margin:0">${xpOpts(xpOf(it))}</select>`:it.r?`<small class="rt" title="${esc(it.r.map(x=>x.n).join(' → '))}">${it.r.length} steps</small>`:''}${del?`<button class="btn" data-del="${esc(del)}">Remove</button>`:''}</div>`).join('')}</div>
  </section>
+ <section class="card"><h3>Google Calendar</h3><p>Events on the kid's Google Calendar show up in the planner with a best-guess icon. Paste the calendar link here.</p><div class="row"><input class="fld" id="calu" type="url" placeholder="https://script.google.com/macros/s/…/exec?key=…" value="${esc((S.calcfg&&S.calcfg.url)||'')}" autocomplete="off" style="flex:1;margin:0;min-width:240px"><button class="btn" id="cals">Save link</button><button class="btn" id="caln">Check now</button></div><p id="calst" style="margin:8px 0 0">${esc(calMsg||'')}</p></section>
  <section class="card"><h3>Backup</h3><p>Download a copy of everything in the planner, or add entries back from a copy.</p><div class="row"><button class="btn" id="bkd">Download backup</button><label class="btn" style="cursor:pointer">Restore from backup<input type="file" id="bkr" accept=".json,application/json" hidden></label></div></section></div>`;
 }
 function mkPrevH(n,x,m){
@@ -1073,6 +1121,8 @@ document.addEventListener('click',e=>{
  if(e.target.id==='mkb'){const n=$('#mkn').value.trim();if(!n){$('#mkn').focus();return}const m=+$('#mkm').value,x=+$('#mkx').value;begin();set('cust|'+Date.now().toString(36),m?{k:mkIcon,n,m,x}:{k:mkIcon,n,x});end();$('#mkn').value='';render();flashHint(`${n} is ready. Find it in your items.`);return}
  if(e.target.id==='rs'){const r=craftList();if(!r.length){flashHint('Put at least one item in the grid first.');return}const n=$('#rn').value.trim()||'Routine';begin();set('cust|'+Date.now().toString(36),{k:r[0].k,n,r});[0,1,2,3].forEach(i=>set('craft|'+i,null));end();$('#rn').value='';render();flashHint(`${n} saved to Your items.`);return}
  if(e.target.id==='bkd'){backupDownload();return}
+ if(e.target.id==='cals'){const u=$('#calu').value.trim();if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){flashHint('That does not look like a Google Apps Script link.');return}set('calcfg',u?{url:u}:null);render();if(u)calSync(true);else flashHint('Calendar link removed.');return}
+ if(e.target.id==='caln'){calSync(true);return}
  if(e.target.id==='rc'){begin();[0,1,2,3].forEach(i=>set('craft|'+i,null));end();render();return}
  if(e.detail!==0||mode==='wait')return;
  const t=e.target.closest(TGT);if(!t)return;
