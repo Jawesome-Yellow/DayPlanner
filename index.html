@@ -620,7 +620,7 @@ function goLocal(){
  document.body.classList.remove('wait');render();
 }
 async function boot(){
- if(window.FB_CONFIG&&!(window.claude&&window.claude.use)){bootFb();return}
+ if(window.FB_CONFIG&&/^https?:$/.test(location.protocol)&&!(window.claude&&window.claude.use)){bootFb();return}
  const timer=setTimeout(goLocal,10000);
  try{
   if(!window.claude||!window.claude.use)throw 0;
