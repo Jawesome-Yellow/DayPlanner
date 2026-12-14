@@ -474,6 +474,7 @@ EXTRA.push(...['bed','book','flower','egg','candle'].flatMap(t=>COLS.map(([n])=>
 IC.duck=mk(['................','................','.....yyyy.......','....yyyyyy......','....yykyyy......','.oooyyyyyy......','..ooyyyyyy......','.....yyyy.......','....yyyyyyyyy.y.','...yyyyyyyyyyyy.','...yyYYYYYYyyyy.','...yyyYYYYyyyy..','....yyyyyyyyy...','......o...o.....'],{y:'#ffd83a',Y:'#e8b020',o:'#f08a20',k:'#222222'});
 EXTRA.unshift('duck');
 /* everyday kid icons */
+IC.ot=mk(['.....k.k.k......','....kSkSkSk.....','....kSkSkSkk....','....kSkSkSkSk...','....kSkSkSkSk...','.k..kSSSSSkSk...','kSk.kSSSSSSSk...','kSSkkSSSSSSSk...','.kSSkSSSSSSSk...','..kSSSSSSSSSk...','...kSSSSSSSk....','....kSSSSSSk....','.....kSSSSk.....','.....kBBBBk.....','.....kkkkkk.....'],{k:'#5a3a20',S:'#f0c090',B:'#3f8fe8'});
 IC.ballet=mk(["................", "................", ".......r....r...", "........r..r....", ".........rr.....", "........rrrr....", "..PPP..r....r...", "..PwwPP.........", "..PwwwwPPP......", "..PpwwwwwwPPP...", "..PppppppppppPP.", "..PpppppppppppP.", "...PpppppppppPP.", "....PPPPPPPPPP.."],{"p": "#ff9ccc", "P": "#d0508f", "w": "#ffe0f0", "r": "#ff6fb0"});
 IC.soccer=mk([".....kkkkkk.....", "...kkwwwwwwkk...", "..kwwwwkkwwwwk..", ".kwwwwkkkkwwwwk.", ".kkwwwkkkkwwwkk.", "kkkwwwwwwwwwwkkk", "kkwwwwwwwwwwwwkk", "kwwwwwwwwwwwwwwk", "kwwkkwwwwwwkkwwk", "kwkkkkwwwwkkkkwk", ".kwkkwwwwwwkkwk.", ".kwwwwwkkwwwwwk.", "..kwwwkkkkwwwk..", "...kkwkkkkwkk...", ".....kkkkkk....."],{"k": "#1e1e1e", "w": "#f4f4f4"});
 IC.basketball=mk([".....kkkkkk.....", "...kkOOOkOOOkk..", "..kkOOOOkOOOOkk.", ".kOOkOOOkOOOkOOk", ".kOOOkOOkOOkOOOk", "kOOOOOkOkOkOOOOk", "kOOOOOOkkkOOOOOk", "kkkkkkkkkkkkkkkk", "kOOOOOOkkkOOOOOk", "kOOOOOkOkOkOOOOk", ".kOOOkOOkOOkOOOk", ".kOOkOOOkOOOkOOk", "..kkOOOOkOOOOkk.", "...kkOOOkOOOkk..", ".....kkkkkk....."],{"k": "#5a2a0a", "O": "#e8741c"});
@@ -515,7 +516,7 @@ IC.depart=mk(["................", "................", "................", ".....
 IC.arrive=mk(["................", "................", ".b..............", ".bb.............", ".bbb............", ".wbb............", ".wwwb...........", "..cwww..........", "..wwcwww........", "....wwcwwww.....", ".....bwwcwcww...", "......bbwwwwkw..", "......bbbbbwwww.", "........bb...www", "................", "kkGkkGkkGkkGkkGk"],{"w": "#f4f4f4", "c": "#7fc8ff", "k": "#2a2a2a", "b": "#3f7fe8", "G": "#ffd83a"});
 IC.bday=mk(["...y...y...y....", "...r...b...g....", "...r...b...g....", "..pppppppppppp..", "..pwwpwwpwwpwp..", "..pppppppppppp..", "..cccccccccccc..", ".pppppppppppppp.", ".pwwpwwpwwpwwpp.", ".pppppppppppppp.", ".cccccccccccccc.", ".cccccccccccccc.", "kkkkkkkkkkkkkkkk"],{"y": "#ffd83a", "r": "#e04040", "b": "#3f8fe8", "g": "#3faa3a", "p": "#ff9ccc", "w": "#ffffff", "c": "#a8703a", "k": "#c0c0c0"});
 IC.suitcase=mk(["................", ".....kkkkkk.....", ".....k....k.....", "..oooooooooooo..", ".oOooOooooOooOo.", ".oOooOooooOooOo.", ".oOooOooooOooOo.", ".oooooookooooooo", ".oOooOooooOooOo.", ".oOooOooooOooOo.", ".oOooOooooOooOo.", ".oOooOooooOooOo.", "..oooooooooooo..", "...kk......kk..."],{"k": "#3a3a3a", "o": "#3a8aa8", "O": "#2a6a88"});
-const KIDS=["ballet", "soccer", "basketball", "hockey", "skate", "swim", "bike", "piano", "note", "guitar", "art", "phone", "laptop", "broom", "laundry", "dishes", "trash", "dog", "pet", "pill", "water", "shower", "backpack", "bus", "car", "tooth", "scissors", "friends", "sleepover", "cart", "plant", "cookie", "blocks", "puzzle", "skateboard", "tent", "trophy", "depart", "arrive", "bday", "suitcase"];
+const KIDS=["ot","bed_pink","bed_blue","ballet", "soccer", "basketball", "hockey", "skate", "swim", "bike", "piano", "note", "guitar", "art", "phone", "laptop", "broom", "laundry", "dishes", "trash", "dog", "pet", "pill", "water", "shower", "backpack", "bus", "car", "tooth", "scissors", "friends", "sleepover", "cart", "plant", "cookie", "blocks", "puzzle", "skateboard", "tent", "trophy", "depart", "arrive", "bday", "suitcase"];
 const svgC={};
 function ico(k){
  if(svgC[k])return svgC[k];
@@ -525,7 +526,7 @@ function ico(k){
   while(x<16){const c=row[x];if(c==='.'||!d.p[c]){x++;continue}let w=1;while(row[x+w]===c)w++;r+=`<rect x="${x}" y="${y}" width="${w}" height="1" fill="${d.p[c]}"/>`;x+=w}}
  return svgC[k]=`<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
 }
-const BASE=[['wake','Wake up'],['teeth','Brush teeth'],['breakfast','Eat breakfast'],['hair','Work on hair with Mom'],['school','Go to school'],['shoe','Active time'],['duck','Time with Duck'],['lunch','Eat lunch'],['hw_en','English homework'],['hw_so','Socials homework'],['hw_pe','PE homework'],['hw_sci','Science homework'],['hw_math','Math homework'],['game_cr','Gaming: Creative'],['game_lo','Gaming: Low dopamine'],['game_md','Gaming: Medium dopamine'],['game_hi','Gaming: High dopamine'],['show','Watch show'],['event','Event'],['bday','Birthday'],['ballet','Dance day'],['arrive','Arrival'],['depart','Departure'],['suitcase','Travel'],['dinner','Eat dinner'],['bath','Bath'],['bandaid','Change bandaid']].map(([k,n])=>({k,n}));
+const BASE=[['wake','Wake up'],['teeth','Brush teeth'],['breakfast','Eat breakfast'],['hair','Work on hair with Mom'],['school','Go to school'],['shoe','Active time'],['duck','Time with Duck'],['lunch','Eat lunch'],['hw_en','English homework'],['hw_so','Socials homework'],['hw_pe','PE homework'],['hw_sci','Science homework'],['hw_math','Math homework'],['game_cr','Gaming: Creative'],['game_lo','Gaming: Low dopamine'],['game_md','Gaming: Medium dopamine'],['game_hi','Gaming: High dopamine'],['show','Watch show'],['event','Event'],['bday','Birthday'],['ballet','Dance day'],['arrive','Arrival'],['depart','Departure'],['suitcase','Travel'],['dinner','Eat dinner'],['bath','Bath'],['bandaid','Change bandaid'],['ot','JO / OT',60],['bed_pink','Mom bed'],['bed_blue','Dad bed']].map(([k,n,m])=>m?{k,n,m}:{k,n});
 const DUR=[0,15,30,45,60,90,120,180];
 const fmtM=m=>!m?'':m<60?m+'m':(Math.round(m/6)/10)+'hr';
 const fmtT=m=>{const h=Math.floor(m/60),r=m%60;return h?(r?`${h}h ${r}m`:`${h}h`):`${r}m`};
@@ -553,7 +554,7 @@ function capSections(){const g={};for(const k in S){const m=SK.exec(k);if(m)(g[m
  return ch}
 /* XP: every done item earns XP, kept across all days */
 const TIERS=[[2,'Tiny'],[5,'Low'],[10,'Small'],[12,'Small+'],[15,'Medium'],[30,'High'],[50,'Huge']];
-const XPK={bday:10,ballet:5,arrive:5,depart:5,suitcase:10,shoe:15,duck:2,game:2,game_cr:5,game_lo:5,game_md:2,game_hi:2,show:2,breakfast:5,lunch:5,dinner:5,apple:5,cake:5,wake:10,teeth:10,hw_en:12,hw_so:12,hw_pe:12,hw_sci:12,hw_math:12,hair:30,event:10,school:30,bandaid:30,bath:50};
+const XPK={ot:10,bed_pink:10,bed_blue:10,bday:10,ballet:5,arrive:5,depart:5,suitcase:10,shoe:15,duck:2,game:2,game_cr:5,game_lo:5,game_md:2,game_hi:2,show:2,breakfast:5,lunch:5,dinner:5,apple:5,cake:5,wake:10,teeth:10,hw_en:12,hw_so:12,hw_pe:12,hw_sci:12,hw_math:12,hair:30,event:10,school:30,bandaid:30,bath:50};
 const xpOf=it=>it.x??(S.xpcfg||{})[it.k]??XPK[it.k]??10;
 const xpOpts=v=>(TIERS.some(t=>t[0]===v)?TIERS:[...TIERS,[v,'Custom']].sort((a,b)=>a[0]-b[0])).map(([x,t])=>`<option value="${x}"${x===v?' selected':''}>${t} · ${x} XP</option>`).join('');
 const tierOf=x=>(TIERS.find(t=>t[0]===x)||[x,''])[1];
@@ -712,7 +713,7 @@ function backupRestore(file){
 
 /* ---------- actions ---------- */
 const bName=b=>(S.namecfg||{})[b.k]||b.n;
-const palItem=id=>{if(id==='_end')return null;if(id[0]!=='b')return S[id];const b=BASE[+id.slice(1)];return b&&{k:b.k,n:bName(b)}};
+const palItem=id=>{if(id==='_end')return null;if(id[0]!=='b')return S[id];const b=BASE[+id.slice(1)];return b&&{k:b.k,n:bName(b),...(b.m?{m:b.m}:{})}};
 function renameAll(k,o,n){for(const q in S){if((SK.test(q)||/\|p\d$/.test(q)||q.startsWith('craft|'))&&S[q].k===k&&S[q].n===o){const v=cl(S[q]);v.n=n;set(q,v)}}}
 const craftList=()=>[0,1,2,3].flatMap(i=>{const it=S['craft|'+i];return it?(it.r?it.r:[it]):[]}).map(x=>({k:x.k,n:x.n,m:x.m,x:x.x}));
 function dropAway(){if(!held)return;const n=held.it.n,placed=!held.inf;held=null;if(placed)flashHint(`Removed ${n}. Undo brings it back.`)}
@@ -760,7 +761,7 @@ function slotH(k,al,lk){
 /* inventory order: S.palord = {o:[order keys]}; base items keyed by icon, made items by their id */
 const palKey=id=>id.startsWith('cust|')?id:'B:'+(BASE[+id.slice(1)]||{}).k;
 function palAll(){
- const nat=[...BASE.map((it,i)=>['b'+i,{k:it.k,n:bName(it)}]),...Object.keys(S).filter(k=>k.startsWith('cust|')).sort().map(k=>[k,S[k]])];
+ const nat=[...BASE.map((it,i)=>['b'+i,{k:it.k,n:bName(it),...(it.m?{m:it.m}:{})}]),...Object.keys(S).filter(k=>k.startsWith('cust|')).sort().map(k=>[k,S[k]])];
  const o=(S.palord&&S.palord.o)||[];
  const rk=(id,i)=>{const j=o.indexOf(palKey(id));return j<0?1e6+i:j};
  return nat.map((x,i)=>[x,rk(x[0],i)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
