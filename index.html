@@ -59,6 +59,11 @@ h3{font-size:18px}
 .pal .slot .ic{width:44%}
 .slot .fam{position:absolute;inset:2px;background:rgba(63,143,232,.3);pointer-events:none}
 .slot .nm{position:relative}
+#famt{display:inline-flex;align-items:center;gap:8px}
+#famt .fsw{width:14px;height:14px;background:rgba(63,143,232,.3);box-shadow:inset 0 0 0 2px #3f8fe8}
+#famt[aria-pressed=true] .fsw{background:#3f8fe8;box-shadow:inset 0 0 0 2px #3f8fe8,inset 0 0 0 4px #fff}
+#famt[aria-pressed=false]{opacity:.7}
+.slot.fh{cursor:default}
 .slot .gc{position:absolute;left:3px;bottom:3px;width:8px;height:8px;background:#3f8fe8;box-shadow:0 0 0 1px #fff;z-index:2}
 .pal .slot.rto{box-shadow:inset 0 0 0 3px #ffff55,inset 0 0 0 5px #3f3f3f}.pal .slot.ph{cursor:default}.pal .slot.ph:hover{background:var(--slot)}
 .pal h3{grid-column:1/-1;margin:12px 0 6px}
@@ -332,6 +337,7 @@ footer{margin-top:18px;color:#eee;text-shadow:2px 2px 0 #3f3f3f;font-size:15px}
     <button class="btn navb" id="today">Today</button>
     <button class="btn navb" id="next" aria-label="Next">&rsaquo;</button>
     <h2 id="title">Loading</h2>
+    <button class="btn navb" id="famt" aria-pressed="true" title="Show or hide family calendar events on this device"><i class="fsw"></i>Family</button>
     <button class="btn" id="undo">Undo</button>
     <button class="btn navb" id="clear">Clear</button>
    </div>
@@ -790,6 +796,7 @@ const idOf=el=>el?(el.dataset.k||el.dataset.p||el.id):null;
 function act(t){
  const id=idOf(t);
  if(t.dataset.top){if(held){if(held.inf)held=null;else cancelHeld()}flashHint('Top 4 fills itself with the highest-XP tasks of the day.');return}
+ if(t.dataset.fh){if(held){if(held.inf)held=null;else cancelHeld()}flashHint('A hidden family event is in this slot. Turn Family on to see it.');return}
  if(t.dataset.lock){if(held){if(held.inf)held=null;else cancelHeld()}flashHint('That day is done and locked. Open it from its name to make changes.');return}
  if(t.dataset.p){if(held&&!held.inf)cancelHeld();const it=palItem(id);if(it)held={it:cl(it),inf:true,pal:id};return}
  if(id==='trash'){if(held){if(held.inf&&held.pal&&held.pal.startsWith('cust|'))set(held.pal,null);held=null}return}
@@ -807,10 +814,12 @@ let hintT,flashOn=false;function flashHint(s){const h=$('#hint');h.textContent=s
 
 /* ---------- rendering ---------- */
 function itemH(it,noName){return it?`${it.f?'<i class="fam" title="Family calendar"></i>':''}<span class="ic">${ico(it.k)}</span>${it.ev?'<i class="gc" title="From Google Calendar"></i>':''}${it.m?`<b class="du">${fmtM(it.m)}</b>`:''}${noName?'':`<span class="nm">${esc(it.n)}</span>`}${it.r?`<b class="ct">${it.r.length}</b>`:''}`:''}
+let famOn=localStorage.getItem('blocky-fam')!=='0';
 function slotH(k,al,lk){
- const it=S[k];
- if(lk)return `<button class="slot lk${it?' has':''}${it&&it.d?' done':''}" data-lock="1" aria-label="${esc(al+' (locked)'+(it?': '+it.n+(it.d?', done':', not done'):''))}"${it?` title="${esc(it.n+(it.d?' (done)':' (not done)'))}"`:''}>${itemH(it)}</button>`;
- const c=['slot',it?'has':'',it&&it.d?'done':'',k===flyK?'sel':''].join(' ');
+ const it0=S[k],it=it0&&it0.f&&!famOn?null:it0,fh=it0&&!it?' fh':'';
+ if(fh)return `<button class="slot fh" data-fh="1" aria-label="${esc(al+', hidden family event')}"></button>`;
+ if(lk)return `<button class="slot lk${fh}${it?' has':''}${it&&it.d?' done':''}" data-lock="1" aria-label="${esc(al+' (locked)'+(it?': '+it.n+(it.d?', done':', not done'):''))}"${it?` title="${esc(it.n+(it.d?' (done)':' (not done)'))}"`:''}>${itemH(it)}</button>`;
+ const c=['slot'+fh,it?'has':'',it&&it.d?'done':'',k===flyK?'sel':''].join(' ');
  return `<button class="${c}" data-k="${esc(k)}" aria-label="${esc(al+(it?': '+it.n+(it.d?' (done)':''):', empty'))}">${itemH(it)}</button>`;
 }
 /* inventory order: S.palord = {o:[order keys]}; base items keyed by icon, made items by their id */
@@ -1070,7 +1079,7 @@ function showTip(e){
 
 /* ---------- pointer: click-to-hold and drag ---------- */
 let down=null;
-const TGT='[data-k],[data-p],[data-lock],[data-top],#trash,#out';
+const TGT='[data-fh],[data-k],[data-p],[data-lock],[data-top],#trash,#out';
 const hitAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest(TGT)};
 document.addEventListener('pointerdown',e=>{
  if(mode==='wait'||e.button>0||e.target.closest('#fly'))return;
@@ -1169,6 +1178,8 @@ $('#prev').onclick=()=>{cur=addD(cur,view==='day'?-1:-7);render()};
 $('#next').onclick=()=>{cur=addD(cur,view==='day'?1:7);render()};
 $('#today').onclick=()=>{cur=new Date();cur.setHours(12,0,0,0);render()};
 $('#undo').onclick=undo;
+function famUi(){const b=$('#famt');b.setAttribute('aria-pressed',famOn);b.title=famOn?'Family events shown on this device. Click to hide them.':'Family events hidden on this device. Click to show them.'}
+$('#famt').onclick=()=>{famOn=!famOn;try{localStorage.setItem('blocky-fam',famOn?'1':'0')}catch(_){}famUi();render()};famUi();
 $('#clear').onclick=()=>{
  const ds=view==='day'?[dk(cur)]:[0,1,2,3,4,5,6].map(i=>dk(addD(monOf(cur),i)));
  const ks=Object.keys(S).filter(k=>ds.includes(k.split('|')[0]));
