@@ -57,6 +57,8 @@ h3{font-size:18px}
 .srch:focus{outline:2px solid #ffff55}
 .pal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}
 .pal .slot .ic{width:44%}
+.slot .fam{position:absolute;inset:2px;background:rgba(63,143,232,.3);pointer-events:none}
+.slot .nm{position:relative}
 .slot .gc{position:absolute;left:3px;bottom:3px;width:8px;height:8px;background:#3f8fe8;box-shadow:0 0 0 1px #fff;z-index:2}
 .pal .slot.rto{box-shadow:inset 0 0 0 3px #ffff55,inset 0 0 0 5px #3f3f3f}.pal .slot.ph{cursor:default}.pal .slot.ph:hover{background:var(--slot)}
 .pal h3{grid-column:1/-1;margin:12px 0 6px}
@@ -722,14 +724,14 @@ async function calSync(manual){
   if(j.error)throw new Error(j.error);
   const td=dk(new Date()),want={},evs=j.events||[];
   /* if most titles start with the same word (like the kid's name), drop it: "Sam school" -> "School" */
-  const fw={};evs.forEach(e=>{const w=((e.t||'').match(/^(\S+)\s+\S/)||[])[1];if(w)fw[w.toLowerCase()]=(fw[w.toLowerCase()]||0)+1});
-  const top=Object.entries(fw).sort((x,y)=>y[1]-x[1])[0],cut=top&&evs.length>=3&&top[1]>=evs.length*.6?top[0]:null;
+  const fw={},kev=evs.filter(e=>!e.f);kev.forEach(e=>{const w=((e.t||'').match(/^(\S+)\s+\S/)||[])[1];if(w)fw[w.toLowerCase()]=(fw[w.toLowerCase()]||0)+1});
+  const top=Object.entries(fw).sort((x,y)=>y[1]-x[1])[0],cut=top&&kev.length>=3&&top[1]>=kev.length*.6?top[0]:null;
   const ttl=s=>{s=(s||'').trim();if(cut&&s.toLowerCase().startsWith(cut+' '))s=s.slice(cut.length).replace(/^[\s:–-]+/,'').trim()||s;return s.charAt(0).toUpperCase()+s.slice(1)};
   for(const e of evs){
    const st=new Date(e.s),en=new Date(e.e),day=e.day||dk(st);if(day<td)continue;
    const m=e.a?0:Math.round((en-st)/6e4);
    const t=[e.a?'All day':`${clk(st)} to ${clk(en)}`,e.l,e.d].filter(Boolean).join(' · ').slice(0,400);
-   want[e.id]={day,sec:calSec(st,e.a),it:{k:calIcon(e.t),n:(ttl(e.t)||'Event').slice(0,40),...(m>0&&m<=720?{m}:{}),t,ev:e.id}};
+   want[e.id]={day,sec:calSec(st,e.a),it:{k:calIcon(e.t),n:(ttl(e.t)||'Event').slice(0,40),...(m>0&&m<=720?{m}:{}),t,ev:e.id,...(e.f?{f:1}:{})}};
   }
   if(held||down)return;
   const have={};let ch=0;const put=(k,v)=>{const o=tx;tx=null;set(k,v);tx=o;ch++};
@@ -738,7 +740,7 @@ async function calSync(manual){
   for(const id in have){const k=have[id],w=want[id],mm=SK.exec(k),cur=S[k];
    if(!w){if(!cur.d)put(k,null);continue}
    if(mm[1]!==w.day||mm[2]!==w.sec){if(!cur.d){put(k,null);delete have[id]}continue}
-   const nx={...cur,n:w.it.n,t:w.it.t};if(w.it.m)nx.m=w.it.m;else delete nx.m;
+   const nx={...cur,n:w.it.n,t:w.it.t};if(w.it.m)nx.m=w.it.m;else delete nx.m;if(w.it.f)nx.f=1;else delete nx.f;
    if(JSON.stringify(nx)!==JSON.stringify(cur))put(k,nx);
   }
   let full=0;
@@ -804,7 +806,7 @@ function undo(){
 let hintT,flashOn=false;function flashHint(s){const h=$('#hint');h.textContent=s;flashOn=true;clearTimeout(hintT);hintT=setTimeout(()=>{flashOn=false;renderHint()},2400)}
 
 /* ---------- rendering ---------- */
-function itemH(it,noName){return it?`<span class="ic">${ico(it.k)}</span>${it.ev?'<i class="gc" title="From Google Calendar"></i>':''}${it.m?`<b class="du">${fmtM(it.m)}</b>`:''}${noName?'':`<span class="nm">${esc(it.n)}</span>`}${it.r?`<b class="ct">${it.r.length}</b>`:''}`:''}
+function itemH(it,noName){return it?`${it.f?'<i class="fam" title="Family calendar"></i>':''}<span class="ic">${ico(it.k)}</span>${it.ev?'<i class="gc" title="From Google Calendar"></i>':''}${it.m?`<b class="du">${fmtM(it.m)}</b>`:''}${noName?'':`<span class="nm">${esc(it.n)}</span>`}${it.r?`<b class="ct">${it.r.length}</b>`:''}`:''}
 function slotH(k,al,lk){
  const it=S[k];
  if(lk)return `<button class="slot lk${it?' has':''}${it&&it.d?' done':''}" data-lock="1" aria-label="${esc(al+' (locked)'+(it?': '+it.n+(it.d?', done':', not done'):''))}"${it?` title="${esc(it.n+(it.d?' (done)':' (not done)'))}"`:''}>${itemH(it)}</button>`;
