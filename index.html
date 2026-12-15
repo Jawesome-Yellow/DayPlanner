@@ -685,7 +685,7 @@ async function bootFb(){
     const m={};for(const x of s.docs){const v=x.data();if(v&&v.s)for(const k in v.s)if(v.s[k])m[k]=v.s[k]}
     for(const k of fbPend){if(S[k])m[k]=S[k];else delete m[k]}
     S=m;
-    if(first){mode='fb';hideGate();document.body.classList.remove('wait');setTimeout(()=>{autoFill();calSync(false)},1500)}
+    if(first){mode='fb';hideGate();document.body.classList.remove('wait');setTimeout(()=>{if(S.calcfg&&S.calcfg.url)calSync(false);else autoFill()},1500)}
     capSections();fbFoot(s);
     if(first||!(down||held||(document.activeElement&&document.activeElement.closest('#fly,.adm,#pm'))))render();
    },err=>{mode='wait';showGate(err&&err.code==='permission-denied'?'deny':'err')});
@@ -719,7 +719,7 @@ const CALKW=[[/birth ?day|bday/i,'bday'],[/party/i,'bday'],[/ballet|dance/i,'bal
 const calIcon=t=>{for(const[r,k]of CALKW)if(r.test(t))return k;return 'event'};
 const calSec=(d,a)=>{if(a)return 'd';const x=d.getHours()+d.getMinutes()/60;return x<8?'m':x<17?'d':'n'};
 const clk=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-let calBusy=false,calMsg='';
+let calBusy=false,calMsg='',calDays=null;
 async function calSync(manual){
  const c=S.calcfg;
  if(!c||!c.url){if(manual)flashHint('Add the calendar link first.');return}
@@ -729,6 +729,9 @@ async function calSync(manual){
   const r=await fetch(c.url+(c.url.includes('?')?'&':'?')+'n='+Date.now());const j=await r.json();
   if(j.error)throw new Error(j.error);
   const td=dk(new Date()),want={},evs=j.events||[];
+  /* school days and days off, for the automatic morning routine */
+  calDays={};for(const e of evs){const d=e.day||dk(new Date(e.s)),t=e.t||'',v=calDays[d]||(calDays[d]={});
+   if(/holiday|pro[\s-]?d\b|no school|day off|school'?s? out|\bbreak\b|stat day/i.test(t))v.o=1;else if(!e.f&&/school/i.test(t))v.s=1}
   /* if most titles start with the same word (like the kid's name), drop it: "Sam school" -> "School" */
   const fw={},kev=evs.filter(e=>!e.f);kev.forEach(e=>{const w=((e.t||'').match(/^(\S+)\s+\S/)||[])[1];if(w)fw[w.toLowerCase()]=(fw[w.toLowerCase()]||0)+1});
   const top=Object.entries(fw).sort((x,y)=>y[1]-x[1])[0],cut=top&&kev.length>=3&&top[1]>=kev.length*.6?top[0]:null;
@@ -755,19 +758,22 @@ async function calSync(manual){
   calMsg=`Calendar checked ${clk(new Date())}: ${Object.keys(want).length} upcoming events${full?`, ${full} did not fit (section full)`:''}.`;
   if(ch)render();if(manual)flashHint(calMsg);
  }catch(e){calMsg='Could not read the calendar. Check the link in Admin.';if(manual)flashHint(calMsg)}
- finally{calBusy=false;const s=$('#calst');if(s)s.textContent=calMsg}
+ finally{calBusy=false;const s=$('#calst');if(s)s.textContent=calMsg;autoFill()}
 }
 setInterval(()=>calSync(false),15*60e3);
 /* ---------- automatic morning routines: weekdays / weekends, from Admin ---------- */
 /* S.autocfg={wd:'cust|..',we:'cust|..'}; S['YYYY-MM-DD|auto']={r:id} remembers what was placed so a removed routine stays removed */
 const AUTO_DAYS=14;
+const calKnowsSchool=()=>!!calDays&&Object.values(calDays).some(v=>v.s);
 function autoFill(){
  if(mode==='wait'||held||down)return;
  const c=S.autocfg||{},t=new Date();t.setHours(12,0,0,0);let ch=0;
  const put=(k,v)=>{const o=tx;tx=null;set(k,v);tx=o;ch++};
  for(let i=0;i<AUTO_DAYS;i++){
-  const d=new Date(t);d.setDate(t.getDate()+i);const day=dk(d),wd=d.getDay()%6!==0;
-  let id=(wd?c.wd:c.we)||'';if(id&&!(S[id]&&S[id].r))id='';
+  const d=new Date(t);d.setDate(t.getDate()+i);const day=dk(d),cd=calDays&&calDays[day];
+  /* a school day: Mon-Fri with no holiday or Pro-D event, and a School event on the calendar if the calendar lists school days at all */
+  const sch=d.getDay()%6!==0&&!(cd&&cd.o)&&(calKnowsSchool()?!!(cd&&cd.s):true);
+  let id=(sch?c.wd:c.we)||'';if(id&&!(S[id]&&S[id].r))id='';
   const mk=day+'|auto',mv=S[mk],was=mv?mv.r:'',old=mv&&!mv.v;
   if(was===id&&!old||(!was&&!id&&!mv))continue;
   if(was)for(let j=0;j<6;j++){const k=`${day}|m${j}`,x=S[k];if(x&&x.au===was&&!x.d&&!(x.r||[]).some(y=>y.d))put(k,null)}
@@ -968,7 +974,7 @@ function renderAdmin(){
  <section class="card"><h3>Edit current items</h3><p>Rename items and set how much XP each earns when it's marked done. Names and XP can only be changed here.</p>
   <div class="mine wide">${rows.map(({it,a,na,del})=>`<div><span class="slot" aria-hidden="true">${itemH(it,1)}</span><input class="fld" type="text" maxlength="40" ${na} value="${esc(it.n)}" aria-label="${esc('Name for '+it.n)}" autocomplete="off" style="margin:0;flex:1;min-width:0">${a?`<select class="fld" ${a} aria-label="${esc('XP for '+it.n)}" style="width:auto;margin:0">${xpOpts(xpOf(it))}</select>`:it.r?`<small class="rt" title="${esc(it.r.map(x=>x.n).join(' → '))}">${it.r.length} steps</small>`:''}${del?`<button class="btn" data-del="${esc(del)}">Remove</button>`:''}</div>`).join('')}</div>
  </section>
- <section class="card"><h3>Automatic morning routine</h3><p>Puts a routine in Morning by itself for today and the next two weeks. A routine you remove from a day stays removed.</p><div class="row">${[['wd','School days (Mon to Fri)'],['we','Weekends (Sat and Sun)']].map(([w,l])=>`<label style="display:flex;align-items:center;gap:8px">${l}<select class="fld" data-auto="${w}" style="width:auto;margin:0"><option value="">No routine</option>${mine.filter(k=>S[k].r).map(k=>`<option value="${esc(k)}"${(S.autocfg||{})[w]===k?' selected':''}>${esc(S[k].n)}</option>`).join('')}</select></label>`).join('')}</div></section>
+ <section class="card"><h3>Automatic morning routine</h3><p>Puts a routine in Morning by itself for today and the next two weeks. School days are Monday to Friday with School on the kid's calendar. Holidays and Pro-D days count as days off. A routine you remove from a day stays removed.</p><div class="row">${[['wd','School days'],['we','Weekends and days off']].map(([w,l])=>`<label style="display:flex;align-items:center;gap:8px">${l}<select class="fld" data-auto="${w}" style="width:auto;margin:0"><option value="">No routine</option>${mine.filter(k=>S[k].r).map(k=>`<option value="${esc(k)}"${(S.autocfg||{})[w]===k?' selected':''}>${esc(S[k].n)}</option>`).join('')}</select></label>`).join('')}</div></section>
  <section class="card"><h3>Google Calendar</h3><p>Events on the kid's Google Calendar show up in the planner with a best-guess icon. Paste the calendar link here.</p><div class="row"><input class="fld" id="calu" type="url" placeholder="https://script.google.com/macros/s/…/exec?key=…" value="${esc((S.calcfg&&S.calcfg.url)||'')}" autocomplete="off" style="flex:1;margin:0;min-width:240px"><button class="btn" id="cals">Save link</button><button class="btn" id="caln">Check now</button></div><p id="calst" style="margin:8px 0 0">${esc(calMsg||'')}</p></section>
  <section class="card"><h3>Backup</h3><p>Download a copy of everything in the planner, or add entries back from a copy.</p><div class="row"><button class="btn" id="bkd">Download backup</button><label class="btn" style="cursor:pointer">Restore from backup<input type="file" id="bkr" accept=".json,application/json" hidden></label></div></section></div>`;
 }
