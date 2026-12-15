@@ -768,12 +768,16 @@ function autoFill(){
  for(let i=0;i<AUTO_DAYS;i++){
   const d=new Date(t);d.setDate(t.getDate()+i);const day=dk(d),wd=d.getDay()%6!==0;
   let id=(wd?c.wd:c.we)||'';if(id&&!(S[id]&&S[id].r))id='';
-  const mk=day+'|auto',was=S[mk]?S[mk].r:'';
-  if(was===id||(!was&&!id&&!S[mk]))continue;
-  if(was)for(let j=0;j<6;j++){const k=`${day}|m${j}`;if(S[k]&&S[k].au===was&&!S[k].d&&!(S[k].r||[]).some(x=>x.d))put(k,null)}
-  const dup=id&&[0,1,2,3,4,5].some(j=>{const x=S[`${day}|m${j}`];return x&&x.r&&x.n===S[id].n});
-  if(id&&!dup){let j=0;while(j<6&&S[`${day}|m${j}`])j++;if(j<6)put(`${day}|m${j}`,{...cl(S[id]),au:id})}
-  put(mk,id?{r:id}:null);
+  const mk=day+'|auto',mv=S[mk],was=mv?mv.r:'',old=mv&&!mv.v;
+  if(was===id&&!old||(!was&&!id&&!mv))continue;
+  if(was)for(let j=0;j<6;j++){const k=`${day}|m${j}`,x=S[k];if(x&&x.au===was&&!x.d&&!(x.r||[]).some(y=>y.d))put(k,null)}
+  if(id){
+   /* place the routine's pieces into free Morning slots, skipping pieces already there */
+   const has=j=>S[`${day}|m${j}`],here=[0,1,2,3,4,5].map(has).filter(Boolean);
+   const need=S[id].r.filter(p=>!here.some(x=>x.k===p.k&&x.n===p.n));
+   let j=0;for(const p of need){while(j<6&&has(j))j++;if(j>=6)break;put(`${day}|m${j}`,{...cl(p),au:id})}
+  }
+  put(mk,id?{r:id,v:2}:null);
  }
  if(ch)render();
 }
