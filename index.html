@@ -685,7 +685,7 @@ async function bootFb(){
     const m={};for(const x of s.docs){const v=x.data();if(v&&v.s)for(const k in v.s)if(v.s[k])m[k]=v.s[k]}
     for(const k of fbPend){if(S[k])m[k]=S[k];else delete m[k]}
     S=m;
-    if(first){mode='fb';hideGate();document.body.classList.remove('wait');setTimeout(()=>calSync(false),1500)}
+    if(first){mode='fb';hideGate();document.body.classList.remove('wait');setTimeout(()=>{autoFill();calSync(false)},1500)}
     capSections();fbFoot(s);
     if(first||!(down||held||(document.activeElement&&document.activeElement.closest('#fly,.adm,#pm'))))render();
    },err=>{mode='wait';showGate(err&&err.code==='permission-denied'?'deny':'err')});
@@ -758,6 +758,26 @@ async function calSync(manual){
  finally{calBusy=false;const s=$('#calst');if(s)s.textContent=calMsg}
 }
 setInterval(()=>calSync(false),15*60e3);
+/* ---------- automatic morning routines: weekdays / weekends, from Admin ---------- */
+/* S.autocfg={wd:'cust|..',we:'cust|..'}; S['YYYY-MM-DD|auto']={r:id} remembers what was placed so a removed routine stays removed */
+const AUTO_DAYS=14;
+function autoFill(){
+ if(mode==='wait'||held||down)return;
+ const c=S.autocfg||{},t=new Date();t.setHours(12,0,0,0);let ch=0;
+ const put=(k,v)=>{const o=tx;tx=null;set(k,v);tx=o;ch++};
+ for(let i=0;i<AUTO_DAYS;i++){
+  const d=new Date(t);d.setDate(t.getDate()+i);const day=dk(d),wd=d.getDay()%6!==0;
+  let id=(wd?c.wd:c.we)||'';if(id&&!(S[id]&&S[id].r))id='';
+  const mk=day+'|auto',was=S[mk]?S[mk].r:'';
+  if(was===id||(!was&&!id&&!S[mk]))continue;
+  if(was)for(let j=0;j<6;j++){const k=`${day}|m${j}`;if(S[k]&&S[k].au===was&&!S[k].d&&!(S[k].r||[]).some(x=>x.d))put(k,null)}
+  const dup=id&&[0,1,2,3,4,5].some(j=>{const x=S[`${day}|m${j}`];return x&&x.r&&x.n===S[id].n});
+  if(id&&!dup){let j=0;while(j<6&&S[`${day}|m${j}`])j++;if(j<6)put(`${day}|m${j}`,{...cl(S[id]),au:id})}
+  put(mk,id?{r:id}:null);
+ }
+ if(ch)render();
+}
+setInterval(autoFill,30*60e3);
 /* ---------- backup: download / restore all planner data as a file ---------- */
 function backupDownload(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
@@ -944,6 +964,7 @@ function renderAdmin(){
  <section class="card"><h3>Edit current items</h3><p>Rename items and set how much XP each earns when it's marked done. Names and XP can only be changed here.</p>
   <div class="mine wide">${rows.map(({it,a,na,del})=>`<div><span class="slot" aria-hidden="true">${itemH(it,1)}</span><input class="fld" type="text" maxlength="40" ${na} value="${esc(it.n)}" aria-label="${esc('Name for '+it.n)}" autocomplete="off" style="margin:0;flex:1;min-width:0">${a?`<select class="fld" ${a} aria-label="${esc('XP for '+it.n)}" style="width:auto;margin:0">${xpOpts(xpOf(it))}</select>`:it.r?`<small class="rt" title="${esc(it.r.map(x=>x.n).join(' → '))}">${it.r.length} steps</small>`:''}${del?`<button class="btn" data-del="${esc(del)}">Remove</button>`:''}</div>`).join('')}</div>
  </section>
+ <section class="card"><h3>Automatic morning routine</h3><p>Puts a routine in Morning by itself for today and the next two weeks. A routine you remove from a day stays removed.</p><div class="row">${[['wd','School days (Mon to Fri)'],['we','Weekends (Sat and Sun)']].map(([w,l])=>`<label style="display:flex;align-items:center;gap:8px">${l}<select class="fld" data-auto="${w}" style="width:auto;margin:0"><option value="">No routine</option>${mine.filter(k=>S[k].r).map(k=>`<option value="${esc(k)}"${(S.autocfg||{})[w]===k?' selected':''}>${esc(S[k].n)}</option>`).join('')}</select></label>`).join('')}</div></section>
  <section class="card"><h3>Google Calendar</h3><p>Events on the kid's Google Calendar show up in the planner with a best-guess icon. Paste the calendar link here.</p><div class="row"><input class="fld" id="calu" type="url" placeholder="https://script.google.com/macros/s/…/exec?key=…" value="${esc((S.calcfg&&S.calcfg.url)||'')}" autocomplete="off" style="flex:1;margin:0;min-width:240px"><button class="btn" id="cals">Save link</button><button class="btn" id="caln">Check now</button></div><p id="calst" style="margin:8px 0 0">${esc(calMsg||'')}</p></section>
  <section class="card"><h3>Backup</h3><p>Download a copy of everything in the planner, or add entries back from a copy.</p><div class="row"><button class="btn" id="bkd">Download backup</button><label class="btn" style="cursor:pointer">Restore from backup<input type="file" id="bkr" accept=".json,application/json" hidden></label></div></section></div>`;
 }
@@ -1158,6 +1179,7 @@ document.addEventListener('keydown',e=>{
 $('#view').addEventListener('change',e=>{
  if(e.target.id==='bkr'){const f=e.target.files&&e.target.files[0];if(f)backupRestore(f);e.target.value='';return}
  if(e.target.id==='mkx'||e.target.id==='mkm'){mkPrev();return}
+ if(e.target.dataset.auto){const c={...(S.autocfg||{}),[e.target.dataset.auto]:e.target.value};if(!c.wd)delete c.wd;if(!c.we)delete c.we;set('autocfg',Object.keys(c).length?c:null);autoFill();flashHint(e.target.value?'Routine set. It is now in Morning on those days.':'Automatic routine turned off for those days.');return}
  const s=e.target;
  if(s.dataset.nk||s.dataset.nc){const n=s.value.trim();if(!n){render();return}begin();
   if(s.dataset.nk){const b=BASE.find(x=>x.k===s.dataset.nk),o=bName(b);const c={...(S.namecfg||{})};if(n===b.n)delete c[b.k];else c[b.k]=n;set('namecfg',c);renameAll(b.k,o,n)}
